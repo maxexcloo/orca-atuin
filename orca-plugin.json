@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 2,
+  "id": "atuin-threads",
+  "name": "Atuin Threads",
+  "version": "0.1.0",
+  "description": "Find, read, resume, fork and hand over Atuin's captured coding-agent threads across this machine and your paired Orca servers.",
+  "repository": "https://github.com/maxexcloo/orca-atuin",
+  "license": "AGPL-3.0-only",
+  "engines": { "orca": ">=1.4.300" },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      { "id": "threads", "title": "Atuin Threads", "icon": "layers", "entry": "src/panel.tsx", "ui": "components" }
+    ],
+    "commands": [
+      { "id": "sync", "title": "Atuin: Sync Threads" },
+      { "id": "resume-latest", "title": "Atuin: Resume Latest Thread in This Workspace", "when": "workspace" }
+    ],
+    "statusBarItems": [
+      { "id": "sync", "text": "Atuin", "icon": "layers", "tooltip": "Sync Atuin threads", "command": "sync" }
+    ],
+    "settings": [
+      { "key": "atuinPath", "title": "Atuin Path", "description": "Full path to atuin on this machine. Leave empty to find it on PATH or through your login shell.", "type": "string", "default": "" },
+      { "key": "syncMinutes", "title": "Sync Every (Minutes)", "description": "Extra syncs on top of Atuin's own schedule. 0 turns them off.", "type": "integer", "default": 0, "minimum": 0, "maximum": 1440 }
+    ]
+  },
+  "capabilities": [
+    { "kind": "agent:launch" },
+    { "kind": "settings:own" },
+    { "kind": "storage:own" },
+    { "kind": "terminal:send" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" }
+  ]
+}
