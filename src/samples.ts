@@ -8,8 +8,8 @@ const thread = (n: number, change: Partial<Listed>): Listed => ({
 })
 export const threads = [
   thread(1, {}),
-  thread(2, { harness: 'codex', hostId: 'box', cwd: '/srv/app', branch: 'cache-headers', title: 'Work out why cached pages go stale' }),
-  thread(3, { hostId: 'box', cwd: '/srv/app', title: 'Plan the database upgrade' })
+  thread(2, { harness: 'codex', hostId: 'box', cwd: '/srv/app', branch: 'cache-headers', title: 'Work out why cached pages go stale', preview: 'The proxy ignores the new cache header.' }),
+  thread(3, { hostId: 'box', cwd: '/srv/app', title: 'Plan the database upgrade', preview: 'Run it on a copy first, then switch over on Sunday.' })
 ]
 export const overview: Overview = {
   servers: [{ id: 'local', name: 'This computer', error: null }, { id: 'srv', name: 'Build server', error: null }],
@@ -21,5 +21,6 @@ export const overview: Overview = {
     { id: 'a', serverId: 'local', executionHost: 'local', name: 'App', path: '/Users/me/app', project: 'app' },
     { id: 'b', serverId: 'srv', executionHost: 'local', name: 'App', path: '/srv/app', project: 'app' }
   ],
+  harnesses: ['claude-code', 'codex'],
   focused: { serverId: 'local', workspaceId: 'a' }
 }

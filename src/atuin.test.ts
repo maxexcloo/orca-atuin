@@ -10,17 +10,15 @@ test('keeps quoted phrases together', () => {
 })
 
 test('builds resume commands', () => {
-  assert.deepEqual(resumeArgs(ID, 'resume', '', ''), ['threads', 'resume', ID])
-  assert.deepEqual(resumeArgs(ID, 'continue', 'codex', 'this'), ['threads', 'resume', ID, '--in', 'codex', '--branch', 'this'])
-  assert.deepEqual(resumeArgs(ID, 'fork', 'codex', ''), ['threads', 'resume', ID, '--fork'])
+  assert.deepEqual(resumeArgs(ID, 'resume', ''), ['threads', 'resume', ID])
+  assert.deepEqual(resumeArgs(ID, 'continue', 'codex'), ['threads', 'resume', ID, '--in', 'codex'])
+  assert.deepEqual(resumeArgs(ID, 'fork', 'codex'), ['threads', 'resume', ID, '--fork'])
 })
 
 test('refuses anything a shell could act on', () => {
-  assert.throws(() => resumeArgs(`${ID}; rm x`, 'resume', '', ''))
-  assert.throws(() => resumeArgs(ID, 'resume', '', '$(id)'))
-  assert.throws(() => resumeArgs(ID, 'resume', '', 'this\nid'))
-  assert.throws(() => resumeArgs(ID, 'continue', 'codex; id', ''))
-  assert.throws(() => resumeArgs(ID, 'continue', 'amp', ''))
+  assert.throws(() => resumeArgs(`${ID}; rm x`, 'resume', ''))
+  assert.throws(() => resumeArgs(ID, 'continue', 'codex; id'))
+  assert.throws(() => resumeArgs(ID, 'continue', 'amp'))
 })
 
 test('reads the last sync with its offset', () => {

@@ -28,7 +28,7 @@ async function start(options?: Parameters<typeof fakePrograms>[0]) {
 }
 const list = (scope: Scope, query = '') => ({ query, scope, machine: '', harness: '', kind: 'all' as const, sort: 'updated' as const, group: 'project' as const, limit: 10 })
 const resume = (change: Partial<ResumeInput>): ResumeInput => ({
-  id: LOCAL_THREAD, serverId: 'local', workspaceId: 'r::/Users/me/app', mode: 'resume', harness: '', branch: '', ...change
+  id: LOCAL_THREAD, serverId: 'local', workspaceId: 'r::/Users/me/app', mode: 'resume', harness: '', ...change
 })
 
 test('lists threads by workspace, project and search', async () => {
@@ -91,4 +91,13 @@ test('an unreachable server leaves the rest working', async () => {
   assert.match(servers.find((s) => s.id === 'srv')?.error ?? '', /unreachable/)
   assert.deepEqual(workspaces.map((w) => w.serverId), ['local'])
   assert.equal((await worker.request('threads.list', list('all'))).threads.length, 2)
+})
+
+test('offers only the agents installed where the thread will open', async () => {
+  const { worker, programs } = await start()
+  assert.deepEqual(
+    await worker.request('agents.installed', { serverId: 'srv', workspaceId: 'r::/srv/app' }), ['claude-code', 'vibe']
+  )
+  const call = programs.calls().find((c) => c[2] === 'installed')!
+  assert.deepEqual(call.slice(3), ['--worktree', 'id:r::/srv/app', '--environment', 'srv', '--json'])
 })

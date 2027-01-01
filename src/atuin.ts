@@ -105,19 +105,14 @@ export function parseLastSync(status: string): number | null {
 }
 
 /** Every value is checked here because the command is typed into a shell, perhaps on another machine. */
-export function resumeArgs(id: string, mode: Mode, harness: string, branch: string): string[] {
+export function resumeArgs(id: string, mode: Mode, harness: string): string[] {
   if (!/^[0-9a-f]{32}$/.test(id)) throw new Error('That thread id is not valid.')
-  if (branch && !/^(this|@?[0-9a-f-]{4,36})$/.test(branch)) {
-    throw new Error('A branch is "this", @ and a host id, or the start of a message id.')
-  }
   const args = ['threads', 'resume', id]
   if (mode === 'fork') args.push('--fork')
-  if (mode === 'switch') args.push('--switch')
   if (mode === 'continue') {
-    if (!(CONTINUE_IN as readonly string[]).includes(harness)) throw new Error('Choose an agent to continue in.')
+    if (!(CONTINUE_IN as readonly string[]).includes(harness)) throw new Error('Choose an agent to hand off to.')
     args.push('--in', harness)
   }
-  if (branch) args.push('--branch', branch)
   return args
 }
 

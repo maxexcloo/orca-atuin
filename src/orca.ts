@@ -23,6 +23,8 @@ export function toWorkspaces(serverId: string, worktrees: RawWorktree[], repos: 
   }))
 }
 
+const selector = (workspaceId: string) => (workspaceId.startsWith('folder:') ? workspaceId : `id:${workspaceId}`)
+
 export function orcaClient(run: Run) {
   const on = (serverId: string) => ['--environment', serverId, '--json']
   const call = async (args: string[], serverId: string, timeoutMs = 15_000) =>
@@ -40,10 +42,15 @@ export function orcaClient(run: Run) {
       ])
       return toWorkspaces(serverId, trees.worktrees, repos.repos)
     },
+    /** Orca's ids of the agents that can start in a workspace, wherever that workspace runs them. */
+    async agents(serverId: string, workspaceId: string): Promise<string[]> {
+      const { agents } = await call(['agent', 'installed', '--worktree', selector(workspaceId)], serverId)
+      return (agents as { id: string }[]).map(({ id }) => id)
+    },
     /** Opens a terminal on a paired server, then asks Orca to show it. */
     async openTerminal(serverId: string, workspaceId: string, title: string, command: string): Promise<boolean> {
       const made = await call(
-        ['terminal', 'create', '--worktree', workspaceId.startsWith('folder:') ? workspaceId : `id:${workspaceId}`, '--title', title, '--command', command],
+        ['terminal', 'create', '--worktree', selector(workspaceId), '--title', title, '--command', command],
         serverId,
         30_000
       )

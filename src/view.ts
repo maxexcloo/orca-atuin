@@ -1,5 +1,5 @@
 // What the panel works out without touching the page, so Node can test it.
-import type { Grouping, Kind, Listed, Listing, Overview, Scope, Sort } from './protocol.ts'
+import type { Grouping, Kind, Listed, Listing, Overview, Scope, Sort, Workspace } from './protocol.ts'
 
 export type View = { scope: Scope; machine: string; harness: string; kind: Kind; sort: Sort; group: Grouping }
 export const VIEW: View = { scope: 'project', machine: '', harness: '', kind: 'main', sort: 'updated', group: 'project' }
@@ -30,6 +30,21 @@ export function sections(listing: Listing): { name: string; count: number; threa
     const threads = byGroup.get(name)
     return threads ? [{ name, count, threads }] : []
   })
+}
+
+/** Workspaces in the order someone would look: the likely ones, then each server's by name. */
+export function targets(thread: Listed, overview: Overview): { heading: string; workspaces: Workspace[] }[] {
+  const { servers, workspaces, focused } = overview
+  const first = defaultTarget(thread, overview)
+  const isFocused = (w: Workspace) => w.id === focused?.workspaceId && w.serverId === focused.serverId
+  const project = workspaces.find((w) => keyOf(w) === first)?.project
+  const likely = workspaces.filter((w) => keyOf(w) === first || isFocused(w) || (project && w.project === project))
+  likely.sort((a, b) => Number(keyOf(b) === first) - Number(keyOf(a) === first))
+  const rest = workspaces.filter((w) => !likely.includes(w)).sort((a, b) => a.name.localeCompare(b.name))
+  return [
+    { heading: 'Suggested', workspaces: likely },
+    ...servers.map((s) => ({ heading: s.name, workspaces: rest.filter((w) => w.serverId === s.id) }))
+  ].filter((group) => group.workspaces.length)
 }
 
 export const keyOf = (w: { serverId: string; id: string }) => JSON.stringify([w.serverId, w.id])

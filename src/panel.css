@@ -317,6 +317,13 @@ main {
   background: color-mix(in srgb, var(--orca-background) 50%, transparent);
   cursor: default;
 }
+.actions .field {
+  flex: 1 0 100%;
+  font-size: 11px;
+}
+.actions .field .ghost {
+  margin-right: -6px;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -367,13 +374,6 @@ main {
   flex: none;
   color: var(--muted);
 }
-.field input {
-  flex: 0 1 190px;
-  height: 24px;
-  padding: 0 6px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
 .note {
   padding: 8px 10px;
   border: 1px solid var(--line);
@@ -419,6 +419,16 @@ main > .note,
   overflow-wrap: anywhere;
   user-select: text;
   white-space: pre-wrap;
+}
+.said .clip {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+}
+.more {
+  margin: 2px 0 0 -6px;
+  font-size: 11px;
 }
 .said code {
   font-family: var(--orca-font-mono);

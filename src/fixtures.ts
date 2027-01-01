@@ -50,6 +50,7 @@ if (c === 'environment list') ok({ environments: [{ id: 'srv', name: 'Server' }]
 else if (remote && ${!!options.serverDown}) { out({ ok: false, error: { code: 'x', message: 'unreachable' } }); process.exit(1) }
 else if (c === 'worktree list') ok({ worktrees: [remote ? ${JSON.stringify(tree('/srv/app'))} : ${JSON.stringify(tree('/Users/me/app'))}] })
 else if (c === 'repo list') ok({ repos: [${JSON.stringify(repo('/x/app'))}] })
+else if (c === 'agent installed') ok({ agents: [{ id: 'claude' }, { id: 'mistral-vibe' }, { id: 'gemini' }] })
 else if (c === 'terminal create') ok({ terminal: { handle: 'term_1' } })
 else if (c === 'terminal switch') ok({ focus: { navigated: true } })
 else process.exit(2)`

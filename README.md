@@ -1,12 +1,14 @@
 # Atuin Threads for Orca
 
+<img src="assets/icon.png" alt="" width="96">
+
 An [Orca](https://github.com/stablyai/orca) sidebar panel for the coding-agent threads
 [Atuin](https://atuin.sh) captures, across this computer and your paired Orca servers.
 
 - **Find** threads by workspace, by project on every server, or everywhere, with full-text search.
 - **Read** what you and the agent said.
 - **Resume** a thread on the server it ran on, or move it to another one.
-- **Fork** it, **continue** it in a different agent, or **switch** branches.
+- **Fork** it, or **hand it off** to another agent you have installed.
 - **Sync** from the panel, the status bar or the command palette, or on a schedule.
 - **Group and sort** by project or machine, date or length.
 
@@ -55,5 +57,6 @@ See [AGENTS.md](AGENTS.md) for the checks.
 
 ## Licence
 
-[AGPL-3.0](LICENSE). The agent icons come from Orca ([MIT](assets/agents/LICENSE)) and remain their
+[AGPL-3.0](LICENSE). The turtle is from
+[Lucide](https://lucide.dev) (ISC). The agent icons come from Orca ([MIT](assets/agents/LICENSE)) and remain their
 owners' marks. The Geist font is under the [SIL Open Font License](assets/geist-LICENSE).

@@ -1,9 +1,8 @@
 import { AGENT_GLYPHS, AGENT_IMAGES } from './agent-icons.ts'
 import {
-  CONTINUE_IN, HARNESSES, type Grouping, type Kind, type Listed, type Listing, type Mode, type Overview,
-  type Page, type ResumeInput, type Scope, type Sort, type SyncState, type Workspace
+  LOCAL, type Grouping, type Kind, type Listed, type Listing, type Mode, type Overview, type Page, type ResumeInput, type Scope, type Sort, type SyncState, type Workspace
 } from './protocol.ts'
-import { ago, AGENT_NAMES, defaultTarget, keyOf, sections, VIEW, type View } from './view.ts'
+import { ago, AGENT_NAMES, defaultTarget, keyOf, sections, targets, VIEW, type View } from './view.ts'
 
 const STEP = 100
 /** Updated this recently, the thread is probably still open somewhere. */
@@ -38,14 +37,13 @@ const ICONS = {
   copy: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2',
   down: 'm6 9 6 6 6-6',
   filter: 'M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4',
-  layers: 'm12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5',
   message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   play: 'm6 3 14 9-14 9Z',
   refresh: 'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M8 16H3v5',
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM21 21l-4.3-4.3',
-  send: 'M5 12h14M12 5l7 7-7 7',
   server: 'M4 2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM4 14h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2ZM6 6h.01M6 18h.01',
+  turtle: 'M12 10l2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4zM4.82 7.9L8 10M15.18 7.9L12 10M16.93 10H20a2 2 0 0 1 0 4H2',
   warning: 'm12 3 10 18H2ZM12 9v5M12 17.5h.01',
   x: 'M18 6 6 18M6 6l12 12'
 }
@@ -77,6 +75,10 @@ const closed = new Set<string>()
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const machineName = (id: string) => overview?.machines.find((m) => m.id === id)?.name ?? 'New machine'
+
+/** Only threads from elsewhere say where; most are from this computer. */
+const away = (thread: Listed) =>
+  view.group !== 'machine' && !view.machine && overview?.machines.find((m) => m.id === thread.hostId)?.serverId !== LOCAL
 
 let turn = 0
 async function load(refresh?: 'focus' | 'all'): Promise<void> {
@@ -211,7 +213,7 @@ function drawHeader(): void {
           { label, on: view.group === group, run: () => change({ group }) })),
         'line', { heading: 'Agent' },
         { label: 'All Agents', on: !view.harness, run: () => change({ harness: '' }) },
-        ...HARNESSES.map((name) => ({
+        ...(overview?.harnesses ?? []).map((name) => ({
           label: AGENT_NAMES[name] ?? name, icon: agentIcon(name), on: view.harness === name, run: () => change({ harness: name })
         }))
       ])
@@ -281,7 +283,7 @@ function drawList(): void {
   } else if (!listing.threads.length) {
     const focus = view.scope !== 'all' && !overview?.focused
     wanted.push({
-      key: 'none', sign: String(focus), make: () => h('div', { class: 'empty' }, icon('layers', 28),
+      key: 'none', sign: String(focus), make: () => h('div', { class: 'empty' }, icon('turtle', 28),
         h('strong', {}, query ? 'No matching threads' : 'No threads'),
         focus ? 'No workspace is focused. Choose All to see every thread.' : 'Try a wider view or other options.')
     })
@@ -344,8 +346,6 @@ function card(thread: Listed, open: boolean): HTMLElement {
           { label: 'Resume', icon: icon('play', 14), run: () => quick(local, 'resume') },
           { label: 'Fork', icon: icon('branch', 14), run: () => quick(local, 'fork') },
           'line',
-          { label: open ? 'Hide Details' : 'Show Details', icon: icon('message', 14), run: toggle },
-          { label: 'Copy Thread ID', icon: icon('copy', 14), run: () => copy(thread.id) },
           { label: 'Copy Resume Command', icon: icon('copy', 14), run: () => copy(`atuin threads resume ${thread.id}`) }
         ])
       }, icon('more', 14))),
@@ -355,7 +355,7 @@ function card(thread: Listed, open: boolean): HTMLElement {
       open && thread.model && h('span', { class: 'cut' }, thread.model),
       h('span', { class: 'count' }, icon('message'), String(thread.messages)),
       thread.subagent && h('span', {}, 'Sub-agent'),
-      view.group !== 'machine' && !view.machine && h('span', { class: 'host' }, icon('server'), h('span', { class: 'cut' }, machineName(thread.hostId)))),
+      away(thread) && h('span', { class: 'host' }, icon('server'), h('span', { class: 'cut' }, machineName(thread.hostId)))),
     open && detail(local)
   )
 }
@@ -371,10 +371,10 @@ function copy(text: string): void {
 }
 
 type Local = { thread: Listed; target: string }
-async function send({ thread, target }: Local, mode: Mode, harness = '', branch = ''): Promise<string> {
+async function send({ thread, target }: Local, mode: Mode, harness = ''): Promise<string> {
   const choice = overview?.workspaces.find((w) => keyOf(w) === target)
   if (!choice) throw new Error('Choose a workspace to open it in.')
-  const input: ResumeInput = { id: thread.id, serverId: choice.serverId, workspaceId: choice.id, mode, harness, branch }
+  const input: ResumeInput = { id: thread.id, serverId: choice.serverId, workspaceId: choice.id, mode, harness }
   return (await orca.plugin.request('thread.resume', input, { timeoutMs: 120_000 })).message
 }
 /** From a card's menu; anything that needs a choice opens the details instead. */
@@ -392,54 +392,64 @@ function detail(local: Local): HTMLElement {
   const { thread } = local
   const result = h('div', { role: 'status' })
   const actions = h('div', { class: 'actions' })
-  const fields = h('div', { class: 'turns' })
   const turns = h('div', { class: 'turns' })
-  const branch = h('input', { placeholder: 'Newest', 'aria-label': 'Branch', spellcheck: 'false' })
   const say = (text: string, bad = false) => result.replaceChildren(h('div', { class: bad ? 'note bad' : 'note' }, text))
   let busy = false
+  let agents: string[] = []
 
   const go = async (mode: Mode, harness = '') => {
     busy = true
     say('Opening…')
     drawActions()
     try {
-      say(await send(local, mode, harness, branch.value.trim()))
+      say(await send(local, mode, harness))
     } catch (error) {
       say(message(error), true)
     }
     busy = false
     drawActions()
   }
-  const drawActions = () => {
-    const off = busy || !local.target
-    actions.replaceChildren(
-      h('button', { class: 'button main', disabled: off, click: () => go('resume') }, icon('play'), 'Resume'),
-      h('button', { class: 'button', disabled: off, click: () => go('fork') }, icon('branch'), 'Fork'),
-      h('button', {
-        class: 'button', disabled: off, ...opens(() => CONTINUE_IN.filter((name) => name !== thread.harness).map((name) => (
-          { label: AGENT_NAMES[name] ?? name, icon: agentIcon(name), run: () => go('continue', name) })))
-      }, icon('send'), 'Hand Off to Agent'),
-      branch.value.trim() && h('button', { class: 'button', disabled: off, click: () => go('switch') }, 'Switch Branch')
-    )
+  const choose = async (target: string) => {
+    local.target = target
+    agents = []
+    advise()
+    drawActions()
+    const choice = overview?.workspaces.find((w) => keyOf(w) === target)
+    if (!choice) return
+    try {
+      const found = await orca.plugin.request('agents.installed', { serverId: choice.serverId, workspaceId: choice.id })
+      if (local.target !== target) return
+      agents = found.filter((name) => name !== thread.harness)
+      drawActions()
+    } catch (error) {
+      say(message(error), true)
+    }
   }
-  const drawFields = () => {
+  /** At most one thing to know before pressing Resume. */
+  const advise = () => {
     const choice = overview?.workspaces.find((w) => keyOf(w) === local.target)
     const home = overview?.machines.find((m) => m.id === thread.hostId)?.serverId
-    fields.replaceChildren(
+    if (Date.now() - thread.updatedAt < RECENT) say('This thread may still be open. Fork it to be safe.')
+    else if (choice && choice.serverId !== home) say('This moves the thread to another machine. Fork it to keep both copies separate.')
+    else result.replaceChildren()
+  }
+  const drawActions = () => {
+    const off = busy || !local.target
+    const choice = overview?.workspaces.find((w) => keyOf(w) === local.target)
+    actions.replaceChildren(
       h('div', { class: 'field' }, h('span', {}, 'Open in'),
-        picker(choice ? workspaceLabel(choice) : 'Choose a workspace', () => (overview?.workspaces ?? []).map((w) => ({
-          label: workspaceLabel(w), on: keyOf(w) === local.target, run: () => { local.target = keyOf(w); drawFields(); drawActions() }
-        })), 'Open in')),
-      h('div', { class: 'field' }, h('span', {}, 'Folder'), h('span', { class: 'cut', title: thread.cwd }, thread.cwd ?? 'Not recorded')),
-      ...(thread.branch ? [h('div', { class: 'field' }, h('span', {}, 'Git branch'), h('span', { class: 'cut' }, thread.branch))] : []),
-      h('label', { class: 'field', title: 'For a thread continued separately on several machines' }, h('span', {}, 'Thread branch'), branch),
-      ...(choice && choice.serverId !== home
-        ? [h('div', { class: 'note' }, 'Threads sync first. Resuming in both places splits the thread; a fork keeps them apart.')] : []),
-      ...(Date.now() - thread.updatedAt < RECENT
-        ? [h('div', { class: 'note' }, 'Active moments ago, so it may still be open. Fork it to be safe.')] : [])
+        picker(choice ? workspaceLabel(choice) : 'Choose a workspace', () => (overview ? targets(thread, overview) : []).flatMap(
+          ({ heading, workspaces }) => [{ heading }, ...workspaces.map((w) => ({
+            label: heading === 'Suggested' ? workspaceLabel(w) : w.name, on: keyOf(w) === local.target, run: () => void choose(keyOf(w))
+          }))]), 'Open in')),
+      h('button', { class: 'button main', disabled: off, click: () => go('resume') }, icon('play'), 'Resume'),
+      h('button', { class: 'button', disabled: off, title: 'Continue in a copy', click: () => go('fork') }, icon('branch'), 'Fork'),
+      ...(agents.length ? [h('button', {
+        class: 'button', disabled: off, title: 'Continue in another agent', ...opens(() => agents.map((name) => (
+          { label: AGENT_NAMES[name] ?? name, icon: agentIcon(name), run: () => go('continue', name) })))
+      }, 'Hand Off', icon('down'))] : [])
     )
   }
-  branch.addEventListener('input', drawActions)
 
   const read = async (end: number | null) => {
     turns.replaceChildren(h('div', { class: 'muted' }, 'Loading transcript…'))
@@ -455,7 +465,7 @@ function detail(local: Local): HTMLElement {
         ...(page.sync === 'on' ? [] : [h('div', { class: 'note' }, 'This thread does not sync to your other machines.')]),
         ...page.messages.map((m) => h('div', { class: `said ${m.role}` },
           h('div', { class: 'label' }, m.role === 'user' ? 'You' : AGENT_NAMES[thread.harness] ?? 'Agent'),
-          m.text && h('p', {}, marked(m.text)),
+          ...prose(m.text),
           m.tools.length > 0 && h('div', { class: 'num', style: 'margin-top: 4px' },
             `${m.tools.length} tool ${m.tools.length === 1 ? 'call' : 'calls'}: ${[...new Set(m.tools)].slice(0, 6).join(', ')}`)))
       )
@@ -463,11 +473,21 @@ function detail(local: Local): HTMLElement {
       turns.replaceChildren(h('div', { class: 'note bad' }, message(error)))
     }
   }
-  drawActions()
-  drawFields()
+  void choose(local.target)
   void read(null)
   return h('div', { class: 'detail', click: (event: Event) => event.stopPropagation() },
-    actions, h('div', { class: 'body' }, result, fields, turns))
+    actions, h('div', { class: 'body' }, result,
+      h('div', { class: 'muted cut', title: thread.cwd }, [thread.cwd ?? 'No folder recorded', thread.branch].filter(Boolean).join(' · ')), turns))
+}
+/** A long message starts clipped, so one prompt does not fill the panel. */
+function prose(text: string): Child[] {
+  if (!text) return []
+  const long = text.length > 400 || text.split('\n').length > 8
+  const body = h('p', { class: long ? 'clip' : '' }, marked(text))
+  return [body, long && h('button', {
+    class: 'ghost more muted',
+    click: (event: Event) => { (event.currentTarget as HTMLElement).textContent = body.classList.toggle('clip') ? 'Show more' : 'Show less' }
+  }, 'Show more')]
 }
 /** Bold and code only; everything else reads as written. */
 function marked(text: string): Child[] {

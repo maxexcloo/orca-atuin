@@ -42,6 +42,8 @@ export type Overview = {
   servers: Server[]
   machines: Machine[]
   workspaces: Workspace[]
+  /** Agents with at least one captured thread. */
+  harnesses: string[]
   focused: { serverId: string; workspaceId: string } | null
 }
 export type Scope = 'workspace' | 'project' | 'all'
@@ -67,14 +69,13 @@ export type Listing = {
 }
 export type Message = { index: number; role: 'user' | 'assistant'; at: number; text: string; tools: string[] }
 export type Page = { messages: Message[]; start: number; total: number; sync: string; capture: string }
-export type Mode = 'resume' | 'fork' | 'continue' | 'switch'
+export type Mode = 'resume' | 'fork' | 'continue'
 export type ResumeInput = {
   id: string
   serverId: string
   workspaceId: string
   mode: Mode
   harness: string
-  branch: string
 }
 export type SyncState = { running: boolean; lastSync: number | null; error: string | null; live: boolean }
 
@@ -85,6 +86,8 @@ declare module 'orca' {
     /** `end` is exclusive; null reads the newest page. */
     'thread.read': { input: { id: string; end: number | null }; output: Page }
     'thread.resume': { input: ResumeInput; output: { message: string } }
+    /** Agents a thread can be handed to in that workspace. */
+    'agents.installed': { input: { serverId: string; workspaceId: string }; output: string[] }
     'machine.assign': { input: { machine: string; serverId: string }; output: { ok: true } }
     'sync.status': { output: SyncState }
     'sync.run': { output: SyncState }

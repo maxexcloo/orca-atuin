@@ -4,13 +4,13 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { atuinClient, page, resumeArgs, toThread } from './atuin.ts'
 import { findAtuin, runner } from './exec.ts'
 import { inFolders, matchMachines, orcaClient, projectName, scopeFolders } from './orca.ts'
-import { LOCAL, type Listing, type ListInput, type Overview, type Page, type ResumeInput, type SyncState, type Thread, type Workspace } from './protocol.ts'
+import { CONTINUE_IN, HARNESSES, LOCAL, type Listing, type ListInput, type Overview, type Page, type ResumeInput, type SyncState, type Thread, type Workspace } from './protocol.ts'
 
 const LIST_TTL = 60_000
 const SERVERS_TTL = 60_000
 const ASSIGNED = 'machines'
 /** Orca's names for the agents whose Atuin names differ. */
-const ORCA_AGENT: Record<string, string> = { 'claude-code': 'claude' }
+const ORCA_AGENT: Record<string, string> = { 'claude-code': 'claude', vibe: 'mistral-vibe' }
 const ORCA_RESUMES = new Set(['claude-code', 'codex', 'copilot', 'grok', 'hermes', 'kiro', 'opencode', 'pi', 'omp', 'antigravity'])
 
 let stop: (() => void) | undefined
@@ -75,6 +75,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return {
       servers,
       workspaces,
+      harnesses: HARNESSES.filter((name) => [...all.values()].some((thread) => thread.harness === name)),
       machines: matchMachines([...all.values()], servers, workspaces, localHost, assigned),
       focused: focused && { serverId: focused.serverId, workspaceId: focused.id }
     }
@@ -160,7 +161,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     })().finally(() => (syncing = null)))
 
   const resume = async (input: ResumeInput): Promise<string> => {
-    const args = resumeArgs(input.id, input.mode, input.harness, input.branch)
+    const args = resumeArgs(input.id, input.mode, input.harness)
     const [thread, view] = await Promise.all([threads().then((map) => map.get(input.id)), overview(false)])
     if (!thread) throw new Error('Atuin no longer lists that thread. Refresh and try again.')
     const target = view.workspaces.find((w) => w.id === input.workspaceId && w.serverId === input.serverId)
@@ -170,7 +171,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     const here = target.serverId === LOCAL && target.executionHost === LOCAL
 
     // Orca resumes a local thread in its own folder itself, which also picks the right agent account.
-    if (here && home === LOCAL && input.mode === 'resume' && !input.branch && target.path === thread.cwd && ORCA_RESUMES.has(thread.harness)) {
+    if (here && home === LOCAL && input.mode === 'resume' && target.path === thread.cwd && ORCA_RESUMES.has(thread.harness)) {
       const agent = ORCA_AGENT[thread.harness] ?? thread.harness
       const result = await orca.host.call('agent.resume', {
         workspaceId: target.id,
@@ -209,6 +210,10 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { ...page(messages, end), ...status }
   })
   orca.panels.handle('thread.resume', async (input) => ({ message: await resume(input) }))
+  orca.panels.handle('agents.installed', async ({ serverId, workspaceId }) => {
+    const installed = await cli.agents(serverId, workspaceId)
+    return CONTINUE_IN.filter((name) => installed.includes(ORCA_AGENT[name] ?? name))
+  })
   orca.panels.handle('machine.assign', async ({ machine, serverId }) => {
     const assigned = ((await orca.storage.get(ASSIGNED)) ?? {}) as Record<string, string>
     if (serverId) assigned[machine] = serverId
@@ -233,7 +238,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     })
     const view = await overview(false)
     if (!found[0] || !view.focused) return 'Atuin has no threads for this workspace.'
-    return resume({ id: found[0].id, ...view.focused, mode: 'resume', harness: '', branch: '' })
+    return resume({ id: found[0].id, ...view.focused, mode: 'resume', harness: '' })
   })
 
   // Live updates
