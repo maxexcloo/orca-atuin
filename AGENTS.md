@@ -20,3 +20,4 @@ An Orca plugin for Atuin Threads: `src/panel.tsx` draws, `src/worker.ts` acts,
 - Sync before opening a thread on another machine, and stop if the sync fails.
 - One unreachable server must not hide the others.
 - Never log or store transcript text.
+- No symlinks in this repository: Orca refuses to install a plugin that has one.
