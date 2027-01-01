@@ -1,10 +1,10 @@
-// Made-up panel data for tests, checks and screenshots.
-import type { Overview, Page, SyncState, Thread } from './protocol.ts'
+// Made-up threads for tests.
+import type { Listed, Overview } from './protocol.ts'
 
 const at = Date.now()
-const thread = (n: number, change: Partial<Thread>): Thread => ({
+const thread = (n: number, change: Partial<Listed>): Listed => ({
   id: String(n).repeat(32), sessionId: `s${n}`, harness: 'claude-code', hostId: 'mac', cwd: '/Users/me/app',
-  branch: 'main', model: null, updatedAt: at - n * 3_600_000, messages: 40 * n, title: 'Fix the login redirect', subagent: false, ...change
+  branch: 'main', model: null, createdAt: 0, updatedAt: at - n * 3_600_000, messages: 40 * n, title: 'Fix the login redirect', preview: 'The session cookie is set after the first redirect.', subagent: false, group: 'App', ...change
 })
 export const threads = [
   thread(1, {}),
@@ -22,21 +22,4 @@ export const overview: Overview = {
     { id: 'b', serverId: 'srv', executionHost: 'local', name: 'App', path: '/srv/app', project: 'app' }
   ],
   focused: { serverId: 'local', workspaceId: 'a' }
-}
-export const transcript: Page = {
-  messages: [
-    { index: 0, role: 'user', at, text: 'Why does the login page redirect twice?', tools: [] },
-    { index: 1, role: 'assistant', at, text: 'The **session cookie** is set after the first redirect.', tools: ['Read', 'Bash', 'Bash'] }
-  ],
-  start: 0, total: 2, sync: 'on', capture: 'on'
-}
-export const synced: SyncState = { running: false, lastSync: at - 120_000, error: null, live: true }
-export const requests = {
-  overview: () => overview,
-  'threads.list': () => ({ threads, total: threads.length }),
-  'thread.read': () => transcript,
-  'thread.resume': () => ({ message: 'Opened in App on Build server.' }),
-  'machine.assign': () => ({ ok: true as const }),
-  'sync.status': () => synced,
-  'sync.run': () => synced
 }

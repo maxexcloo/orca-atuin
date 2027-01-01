@@ -12,7 +12,7 @@
   "main": "src/worker.ts",
   "contributes": {
     "panels": [
-      { "id": "threads", "title": "Atuin Threads", "icon": "layers", "entry": "src/panel.tsx", "ui": "components" }
+      { "id": "threads", "title": "Atuin Threads", "icon": "layers", "entry": "src/panel.html" }
     ],
     "commands": [
       { "id": "sync", "title": "Atuin: Sync Threads" },

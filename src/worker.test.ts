@@ -26,7 +26,7 @@ async function start(options?: Parameters<typeof fakePrograms>[0]) {
   worker = await mountWorker(main, { host })
   return { worker, host, programs }
 }
-const list = (scope: Scope, query = '') => ({ query, scope, machine: '', harness: '', subagents: false, limit: 10 })
+const list = (scope: Scope, query = '') => ({ query, scope, machine: '', harness: '', kind: 'all' as const, sort: 'updated' as const, group: 'project' as const, limit: 10 })
 const resume = (change: Partial<ResumeInput>): ResumeInput => ({
   id: LOCAL_THREAD, serverId: 'local', workspaceId: 'r::/Users/me/app', mode: 'resume', harness: '', branch: '', ...change
 })
@@ -38,6 +38,9 @@ test('lists threads by workspace, project and search', async () => {
   assert.deepEqual(await ids('workspace'), [LOCAL_THREAD])
   assert.deepEqual(await ids('project'), [REMOTE_THREAD, LOCAL_THREAD])
   assert.deepEqual(await ids('all', 'hello'), [LOCAL_THREAD])
+  const listing = await worker.request('threads.list', list('project'))
+  assert.deepEqual(listing.groups, [{ name: 'App', count: 2 }])
+  assert.deepEqual(listing.counts, { all: 2, main: 2, subagents: 0 })
   const { machines } = await worker.request('overview', { refresh: false })
   assert.deepEqual(machines.map((m) => [m.id, m.serverId]), [['mac', 'local'], ['box', 'srv']])
   assert.deepEqual(worker.refusals, [])

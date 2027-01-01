@@ -16,9 +16,12 @@ export type Thread = {
   cwd: string | null
   branch: string | null
   model: string | null
+  createdAt: number
   updatedAt: number
   messages: number
   title: string
+  /** Start of the newest reply, or of the first prompt. */
+  preview: string
   subagent: boolean
 }
 /** An Orca runtime: this computer (`local`) or a paired server. */
@@ -42,13 +45,25 @@ export type Overview = {
   focused: { serverId: string; workspaceId: string } | null
 }
 export type Scope = 'workspace' | 'project' | 'all'
+export type Kind = 'all' | 'main' | 'subagents'
+export type Sort = 'updated' | 'created' | 'messages'
+export type Grouping = 'project' | 'machine' | 'none'
 export type ListInput = {
   query: string
   scope: Scope
   machine: string
   harness: string
-  subagents: boolean
+  kind: Kind
+  sort: Sort
+  group: Grouping
   limit: number
+}
+export type Listed = Thread & { group: string }
+export type Listing = {
+  threads: Listed[]
+  counts: Record<Kind, number>
+  /** Every group with its full size, in the order its first thread sorts. */
+  groups: { name: string; count: number }[]
 }
 export type Message = { index: number; role: 'user' | 'assistant'; at: number; text: string; tools: string[] }
 export type Page = { messages: Message[]; start: number; total: number; sync: string; capture: string }
@@ -66,7 +81,7 @@ export type SyncState = { running: boolean; lastSync: number | null; error: stri
 declare module 'orca' {
   interface PluginRequests {
     overview: { input: { refresh: boolean }; output: Overview }
-    'threads.list': { input: ListInput; output: { threads: Thread[]; total: number } }
+    'threads.list': { input: ListInput; output: Listing }
     /** `end` is exclusive; null reads the newest page. */
     'thread.read': { input: { id: string; end: number | null }; output: Page }
     'thread.resume': { input: ResumeInput; output: { message: string } }

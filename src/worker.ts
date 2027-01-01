@@ -3,8 +3,8 @@ import { createInterface } from 'node:readline'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { atuinClient, page, resumeArgs, toThread } from './atuin.ts'
 import { findAtuin, runner } from './exec.ts'
-import { inFolders, matchMachines, orcaClient, scopeFolders } from './orca.ts'
-import { LOCAL, type ListInput, type Overview, type Page, type ResumeInput, type SyncState, type Thread, type Workspace } from './protocol.ts'
+import { inFolders, matchMachines, orcaClient, projectName, scopeFolders } from './orca.ts'
+import { LOCAL, type Listing, type ListInput, type Overview, type Page, type ResumeInput, type SyncState, type Thread, type Workspace } from './protocol.ts'
 
 const LIST_TTL = 60_000
 const SERVERS_TTL = 60_000
@@ -80,7 +80,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     }
   }
 
-  const list = async (input: ListInput, signal?: AbortSignal) => {
+  const list = async (input: ListInput, signal?: AbortSignal): Promise<Listing> => {
     const searched = input.query.trim() !== ''
     const [found, view] = await Promise.all([
       searched ? atuin.search(input.query, signal) : threads().then((map) => [...map.values()]),
@@ -89,19 +89,43 @@ export default function activate(orca: OrcaWorkerApi): void {
     const current = view.workspaces.find(
       (w) => w.id === view.focused?.workspaceId && w.serverId === view.focused.serverId
     )
-    if (input.scope !== 'all' && !current) return { threads: [], total: 0 }
+    if (input.scope !== 'all' && !current) return { threads: [], counts: { all: 0, main: 0, subagents: 0 }, groups: [] }
     const folders = input.scope === 'all' ? null : scopeFolders(input.scope, current!, view.workspaces)
+    const machines = new Map(view.machines.map((machine) => [machine.id, machine]))
     const serverOf = new Map(view.machines.map((machine) => [machine.id, machine.serverId]))
-    const kept = found.filter(
+    const matched = found.filter(
       (thread) =>
-        (input.subagents || !thread.subagent) &&
         (!input.machine || thread.hostId === input.machine) &&
         (!input.harness || thread.harness === input.harness) &&
         (!folders || inFolders(thread, folders, serverOf))
     )
+    const subagents = matched.filter((thread) => thread.subagent).length
+    const kept = matched.filter((t) => input.kind === 'all' || t.subagent === (input.kind === 'subagents'))
     // Search results stay in Atuin's order of relevance.
-    if (!searched) kept.sort((a, b) => b.updatedAt - a.updatedAt)
-    return { threads: kept.slice(0, input.limit), total: kept.length }
+    if (!searched) {
+      const field = ({ updated: 'updatedAt', created: 'createdAt', messages: 'messages' } as const)[input.sort]
+      kept.sort((a, b) => b[field] - a[field])
+    }
+    const groups = new Map<string, number>()
+    const names = new Map<string, string>()
+    const groupOf = (thread: Thread): string => {
+      if (input.group === 'none') return ''
+      const machine = machines.get(thread.hostId)
+      if (input.group === 'machine') return machine?.name ?? 'New machine'
+      const key = `${thread.hostId}\n${thread.cwd}`
+      if (!names.has(key)) names.set(key, projectName(thread, machine?.serverId ?? null, view.workspaces))
+      return names.get(key)!
+    }
+    const listed = kept.map((thread) => {
+      const group = groupOf(thread)
+      groups.set(group, (groups.get(group) ?? 0) + 1)
+      return { ...thread, group }
+    })
+    return {
+      threads: listed.slice(0, input.limit),
+      counts: { all: matched.length, main: matched.length - subagents, subagents },
+      groups: [...groups].map(([name, count]) => ({ name, count }))
+    }
   }
 
   // Sync
@@ -204,7 +228,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     return 'Atuin threads synced.'
   })
   orca.commands.register('resume-latest', async () => {
-    const { threads: found } = await list({ query: '', scope: 'workspace', machine: '', harness: '', subagents: false, limit: 1 })
+    const { threads: found } = await list({
+      query: '', scope: 'workspace', machine: '', harness: '', kind: 'main', sort: 'updated', group: 'none', limit: 1
+    })
     const view = await overview(false)
     if (!found[0] || !view.focused) return 'Atuin has no threads for this workspace.'
     return resume({ id: found[0].id, ...view.focused, mode: 'resume', harness: '', branch: '' })

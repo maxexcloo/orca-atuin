@@ -12,10 +12,12 @@ type RawSession = {
   cwd?: string
   git_branch?: string
   model?: string
+  started_at: string
   updated_at: string
   message_count: number
   title?: string
   preview?: string
+  last_reply?: string
   parent_kind?: string
 }
 type RawMessage = {
@@ -29,6 +31,16 @@ type RawMessage = {
 export function clean(text: string): string {
   return text
     .replace(/<(system-reminder|local-command-[a-z]+|command-[a-z]+)>[\s\S]*?(<\/\1>|$)/g, '')
+    .replace(/<\/?pasted_content[^>]*>/g, '')
+    .trim()
+}
+
+/** One line without Markdown marks. */
+export function plain(text: string): string {
+  return clean(text)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|`+|^#+ |^> ?)/gm, '')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -42,9 +54,11 @@ export function toThread(raw: RawSession): Thread {
     cwd: raw.cwd || null,
     branch: raw.git_branch || null,
     model: raw.model || null,
+    createdAt: Date.parse(raw.started_at),
     updatedAt: Date.parse(raw.updated_at),
     messages: raw.message_count,
     title: title.slice(0, 160),
+    preview: plain(raw.last_reply || raw.preview || '').slice(0, 200),
     subagent: raw.parent_kind === 'subagent'
   }
 }

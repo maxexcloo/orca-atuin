@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { inFolders, inside, matchMachines, scopeFolders } from './orca.ts'
+import { inFolders, inside, matchMachines, projectName, scopeFolders } from './orca.ts'
 import type { Thread, Workspace } from './protocol.ts'
 
 const thread = (hostId: string, cwd: string | null): Thread => ({
   id: 'a'.repeat(32), sessionId: 's', harness: 'codex', hostId, cwd, branch: null, model: null,
-  updatedAt: 0, messages: 1, title: 't', subagent: false
+  createdAt: 0, updatedAt: 0, messages: 1, title: 't', preview: '', subagent: false
 })
 const workspace = (serverId: string, path: string, project: string | null = null): Workspace => ({
   id: `${serverId}::${path}`, serverId, executionHost: 'local', name: path, path, project
@@ -43,4 +43,14 @@ test('a project covers its checkouts and removed worktrees on every server', () 
   assert.equal(inFolders(thread('mac', '/srv/app'), folders, serverOf), false)
   assert.equal(inFolders(thread('box', null), folders, serverOf), false)
   assert.deepEqual(scopeFolders('workspace', focused, all), [{ serverId: 'local', path: '/Users/me/app' }])
+})
+
+test('names a project by workspace, and by folder once the worktree is gone', () => {
+  const all = [{ ...workspace('one', '/srv/app'), name: 'My App' }, { ...workspace('one', '/srv'), name: 'Everything' }]
+  const name = (cwd: string | null) => projectName(thread('box', cwd), 'one', all)
+  assert.equal(name('/srv/app/src'), 'My App')
+  assert.equal(name('/home/x/orca/workspaces/app/old-task'), 'My App')
+  assert.equal(name('/home/x/orca/workspaces/gone/task'), 'gone')
+  assert.equal(name('/tmp/thing'), 'thing')
+  assert.equal(name(null), 'No folder')
 })

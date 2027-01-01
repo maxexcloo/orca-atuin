@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clean, page, parseLastSync, resumeArgs, searchTerms, toMessages } from './atuin.ts'
+import { clean, page, parseLastSync, plain, resumeArgs, searchTerms, toMessages } from './atuin.ts'
 
 const ID = '01a2ac4b14bb7180b81a65191f7340f7'
 
@@ -58,4 +58,8 @@ test('pages from the end', () => {
   assert.deepEqual([page(messages, 25).start, page(messages, 25).messages.length], [5, 20])
   assert.deepEqual([page(messages, 5).start, page(messages, 5).messages.length], [0, 5])
   assert.equal(page([], null).total, 0)
+})
+
+test('previews read as one plain line', () => {
+  assert.equal(plain('**Done** — see [the PR](https://x.y/1)\n\n- `a_b` ok'), 'Done — see the PR - a_b ok')
 })

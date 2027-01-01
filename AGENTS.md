@@ -1,6 +1,6 @@
 # AGENTS.md
 
-An Orca plugin for Atuin Threads: `src/panel.tsx` draws, `src/worker.ts` acts,
+An Orca plugin for Atuin Threads: `src/panel.ts` draws, `src/worker.ts` acts,
 `src/protocol.ts` is the contract between them.
 
 ## Checks
@@ -19,5 +19,8 @@ An Orca plugin for Atuin Threads: `src/panel.tsx` draws, `src/worker.ts` acts,
   preview.
 - Sync before opening a thread on another machine, and stop if the sync fails.
 - One unreachable server must not hide the others.
+- The panel matches Orca's Agent Session History. Style it with `--orca-*` colours
+  and look at `orca plugin shot` after a change: `plugin check` does not draw it.
+- Thread text reaches the page only as text nodes, never as HTML.
 - Never log or store transcript text.
 - No symlinks in this repository: Orca refuses to install a plugin that has one.

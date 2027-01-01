@@ -109,3 +109,14 @@ export function inFolders(
   const server = serverOf.get(thread.hostId) ?? null
   return folders.some((f) => (server === null || server === f.serverId) && !!thread.cwd && inside(thread.cwd, f.path))
 }
+
+/** The project a thread belongs to, by its workspace, else by its folder. */
+export function projectName(thread: Thread, serverId: string | null, workspaces: Workspace[]): string {
+  if (!thread.cwd) return 'No folder'
+  // Task worktrees outlive their workspace in Atuin, so read the project from Orca's layout.
+  const task = /[\\/]orca[\\/]workspaces[\\/]([^\\/]+)/.exec(thread.cwd)
+  const near = workspaces.filter((w) => serverId === null || w.serverId === serverId)
+  const own = near.filter((w) => inside(thread.cwd!, w.path)).sort((a, b) => b.path.length - a.path.length)[0]
+  const named = task ? workspaces.find((w) => base(w.path) === task[1]) : own
+  return named?.name ?? task?.[1] ?? base(thread.cwd)
+}

@@ -8,6 +8,11 @@ An [Orca](https://github.com/stablyai/orca) sidebar panel for the coding-agent t
 - **Resume** a thread on the server it ran on, or move it to another one.
 - **Fork** it, **continue** it in a different agent, or **switch** branches.
 - **Sync** from the panel, the status bar or the command palette, or on a schedule.
+- **Group and sort** by project or machine, date or length.
+
+![Threads grouped by project in the Orca sidebar](assets/screenshot.png)
+
+It follows the layout of Orca's own Agent Session History. Press a thread to open it in place.
 
 ## Requirements
 
@@ -30,7 +35,8 @@ outside Orca's sandbox with your account's access, because it runs `atuin` and `
 ## Good to Know
 
 - **Machines:** Atuin knows machines only by id, so the plugin matches each one to the server whose
-  folders its threads ran in. Correct a match under Machines.
+  folders its threads ran in. Correct a match in the sync strip,
+  under Machines.
 - **Moving a thread:** it syncs here, then runs `atuin sync` and `atuin threads resume` in a terminal
   on the other server. If the sync here fails, nothing opens.
 - **Open threads:** the panel warns when a thread was active in the last two minutes. It cannot tell
@@ -49,4 +55,5 @@ See [AGENTS.md](AGENTS.md) for the checks.
 
 ## Licence
 
-[AGPL-3.0](LICENSE)
+[AGPL-3.0](LICENSE). The agent icons come from Orca ([MIT](assets/agents/LICENSE)) and remain their
+owners' marks. The Geist font is under the [SIL Open Font License](assets/geist-LICENSE).
