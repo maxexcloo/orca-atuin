@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "scripts": { "test": "node --test src/atuin.test.ts src/orca.test.ts src/view.test.ts" },
-  "devDependencies": { "@types/node": "^24.0.0", "typescript": "^5.9.0" }
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "^7.0.0" }
 }
